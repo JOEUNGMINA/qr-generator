@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QR 코드 생성기</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f5f3;
+    --surface: #ffffff;
+    --border: #e0e0da;
+    --text-primary: #1a1a18;
+    --text-secondary: #6b6b67;
+    --text-muted: #9b9b97;
+    --accent: #1a1a18;
+    --accent-fg: #ffffff;
+    --error: #c0392b;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  body {
+    font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 3rem 1rem 4rem;
+  }
+
+  header { text-align: center; margin-bottom: 2.5rem; }
+  header h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.03em; }
+  header p { font-size: 0.875rem; color: var(--text-secondary); margin-top: 0.5rem; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 2rem;
+    width: 100%;
+    max-width: 480px;
+  }
+
+  .section-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+
+  .field { margin-bottom: 1.25rem; }
+
+  label.field-label {
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 0.4rem;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  input[type="text"], input[type="url"] {
+    width: 100%;
+    padding: 0.7rem 0.9rem;
+    font-size: 0.9375rem;
+    font-family: inherit;
+    color: var(--text-primary);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+
+  input[type="text"]:focus, input[type="url"]:focus {
+    border-color: var(--text-primary);
+    box-shadow: 0 0 0 3px rgba(26,26,24,0.08);
+    background: #fff;
+  }
+
+  input.error { border-color: var(--error); }
+
+  .err-msg {
+    font-size: 0.8rem;
+    color: var(--error);
+    margin-top: 0.35rem;
+    display: none;
+  }
+
+  .color-section {
+    border-top: 1px solid var(--border);
+    padding-top: 1.5rem;
+    margin-top: 0.25rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .color-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 1.25rem;
+  }
+
+  .color-field { display: flex; flex-direction: column; gap: 6px; }
+
+  .color-field label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  .color-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 6px 10px;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+
+  .color-input-wrap:hover { border-color: var(--text-primary); }
+
+  input[type="color"] {
+    width: 28px;
+    height: 28px;
+    border: none;
+    border-radius: 4px;
+    padding: 0;
+    cursor: pointer;
+    background: none;
+    outline: none;
+  }
+
+  .color-hex {
+    font-size: 0.875rem;
+    font-family: monospace;
+    color: var(--text-primary);
+    flex: 1;
+  }
+
+  .preset-label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .preset-list { display: flex; flex-wrap: wrap; gap: 7px; }
+
+  .preset-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    background: var(--surface);
+    transition: border-color 0.15s, background 0.15s, color 0.15s;
+    white-space: nowrap;
+    user-select: none;
+  }
+
+  .preset-item:hover { border-color: var(--text-primary); color: var(--text-primary); }
+
+  .preset-item.active {
+    border-color: var(--text-primary);
+    background: var(--text-primary);
+    color: #fff;
+  }
+
+  .preset-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    border: 1px solid rgba(0,0,0,0.15);
+    flex-shrink: 0;
+  }
+
+  .btn-row { display: flex; gap: 8px; }
+
+  button {
+    flex: 1;
+    padding: 0.75rem 1rem;
+    font-size: 0.9rem;
+    font-family: inherit;
+    font-weight: 600;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+    border: 1px solid var(--border);
+  }
+
+  button:active { transform: scale(0.98); }
+
+  .btn-primary {
+    background: var(--accent);
+    color: var(--accent-fg);
+    border-color: var(--accent);
+  }
+
+  .btn-primary:hover { opacity: 0.82; }
+
+  .btn-secondary { background: var(--surface); color: var(--text-primary); display: none; }
+  .btn-secondary:hover { background: var(--bg); }
+
+  .output-section {
+    margin-top: 2rem;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .divider { width: 100%; height: 1px; background: var(--border); margin-bottom: 1.75rem; }
+
+  .qr-preview {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem 1.5rem 1.25rem;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    transition: background 0.2s;
+  }
+
+  #qrcode-container canvas, #qrcode-container img { display: block; }
+
+  .qr-label {
+    font-size: 0.9375rem;
+    font-weight: 700;
+    text-align: center;
+    max-width: 200px;
+    word-break: break-all;
+    line-height: 1.4;
+    transition: color 0.2s;
+  }
+
+  .qr-url-hint {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin-top: 0.75rem;
+    text-align: center;
+    max-width: 360px;
+    word-break: break-all;
+  }
+
+  footer { margin-top: 3rem; font-size: 0.78rem; color: var(--text-muted); text-align: center; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>QR 코드 생성기</h1>
+  <p>URL과 제목을 입력하고 색상을 설정해 QR을 만드세요.</p>
+</header>
+
+<div class="card">
+
+  <div class="field">
+    <label class="field-label" for="url-input">URL 주소</label>
+    <input type="url" id="url-input" placeholder="https://example.com" autocomplete="off" />
+    <div class="err-msg" id="url-err">URL을 입력해주세요.</div>
+  </div>
+
+  <div class="field">
+    <label class="field-label" for="title-input">제목</label>
+    <input type="text" id="title-input" placeholder="QR 하단에 표시될 제목" autocomplete="off" />
+    <div class="err-msg" id="title-err">제목을 입력해주세요.</div>
+  </div>
+
+  <div class="color-section">
+    <div class="section-label">색상 설정</div>
+
+    <div class="color-row">
+      <div class="color-field">
+        <label>QR 색상 (전경)</label>
+        <div class="color-input-wrap" onclick="document.getElementById('dark-color').click()">
+          <input type="color" id="dark-color" value="#000000" oninput="onColorChange('dark')" />
+          <span class="color-hex" id="dark-hex">#000000</span>
+        </div>
+      </div>
+      <div class="color-field">
+        <label>배경 색상</label>
+        <div class="color-input-wrap" onclick="document.getElementById('light-color').click()">
+          <input type="color" id="light-color" value="#ffffff" oninput="onColorChange('light')" />
+          <span class="color-hex" id="light-hex">#ffffff</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="preset-label">프리셋</div>
+    <div class="preset-list" id="preset-list"></div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn-primary" onclick="generateQR()">QR 생성</button>
+    <button class="btn-secondary" id="dl-btn" onclick="downloadQR()">PNG 저장</button>
+  </div>
+
+  <div class="output-section" id="output-section">
+    <div class="divider"></div>
+    <div class="qr-preview" id="qr-preview">
+      <div id="qrcode-container"></div>
+      <div class="qr-label" id="qr-title-display"></div>
+    </div>
+    <div class="qr-url-hint" id="url-display"></div>
+  </div>
+
+</div>
+
+<footer>QR 코드 생성기 &mdash; Made by <strong>MNJ</strong></footer>
+
+<script>
+  const PRESETS = [
+    { name: '기본',     dark: '#000000', light: '#ffffff' },
+    { name: '네이비',   dark: '#1a2e4a', light: '#eef3fa' },
+    { name: '딥그린',   dark: '#1b4332', light: '#d8f3dc' },
+    { name: '버건디',   dark: '#6b1f2a', light: '#fce4e8' },
+    { name: '퍼플',     dark: '#3d1f6b', light: '#ede7f6' },
+    { name: '다크모드', dark: '#f0f0f0', light: '#1a1a1a' },
+    { name: '골드',     dark: '#7a5c00', light: '#fff8e1' },
+    { name: '틸',       dark: '#00514f', light: '#e0f2f1' },
+  ];
+
+  function buildPresets() {
+    const list = document.getElementById('preset-list');
+    PRESETS.forEach((p, i) => {
+      const el = document.createElement('div');
+      el.className = 'preset-item' + (i === 0 ? ' active' : '');
+      el.dataset.index = i;
+      el.innerHTML = `<span class="preset-dot" style="background:${p.dark};border-color:${p.dark}44;"></span>${p.name}`;
+      el.onclick = () => applyPreset(i);
+      list.appendChild(el);
+    });
+  }
+
+  function applyPreset(i) {
+    const p = PRESETS[i];
+    document.getElementById('dark-color').value = p.dark;
+    document.getElementById('light-color').value = p.light;
+    document.getElementById('dark-hex').textContent = p.dark;
+    document.getElementById('light-hex').textContent = p.light;
+    document.querySelectorAll('.preset-item').forEach((el, idx) => {
+      el.classList.toggle('active', idx === i);
+    });
+  }
+
+  function onColorChange(type) {
+    const id  = type === 'dark' ? 'dark-color' : 'light-color';
+    const hex = type === 'dark' ? 'dark-hex'   : 'light-hex';
+    document.getElementById(hex).textContent = document.getElementById(id).value;
+    document.querySelectorAll('.preset-item').forEach(el => el.classList.remove('active'));
+  }
+
+  function clearErrors() {
+    ['url-input','title-input'].forEach(id => document.getElementById(id).classList.remove('error'));
+    ['url-err','title-err'].forEach(id => document.getElementById(id).style.display = 'none');
+  }
+
+  function validate() {
+    clearErrors();
+    let ok = true;
+    if (!document.getElementById('url-input').value.trim()) {
+      document.getElementById('url-input').classList.add('error');
+      document.getElementById('url-err').style.display = 'block';
+      ok = false;
+    }
+    if (!document.getElementById('title-input').value.trim()) {
+      document.getElementById('title-input').classList.add('error');
+      document.getElementById('title-err').style.display = 'block';
+      ok = false;
+    }
+    return ok;
+  }
+
+  let qrInstance = null;
+
+  function generateQR() {
+    if (!validate()) return;
+    const url   = document.getElementById('url-input').value.trim();
+    const title = document.getElementById('title-input').value.trim();
+    const dark  = document.getElementById('dark-color').value;
+    const light = document.getElementById('light-color').value;
+
+    const container = document.getElementById('qrcode-container');
+    container.innerHTML = '';
+    if (qrInstance) { qrInstance.clear(); qrInstance = null; }
+
+    qrInstance = new QRCode(container, {
+      text: url,
+      width: 200,
+      height: 200,
+      colorDark: dark,
+      colorLight: light,
+      correctLevel: QRCode.CorrectLevel.H
+    });
+
+    document.getElementById('qr-preview').style.background = light;
+    document.getElementById('qr-title-display').style.color = dark;
+    document.getElementById('qr-title-display').textContent = title;
+    document.getElementById('url-display').textContent = url;
+    document.getElementById('output-section').style.display = 'flex';
+    document.getElementById('dl-btn').style.display = 'block';
+  }
+
+  function downloadQR() {
+    const title = document.getElementById('title-input').value.trim();
+    const dark  = document.getElementById('dark-color').value;
+    const light = document.getElementById('light-color').value;
+    const container = document.getElementById('qrcode-container');
+
+    setTimeout(() => {
+      const qrCanvas = container.querySelector('canvas');
+      const qrImg    = container.querySelector('img');
+      const padding  = 24;
+      const textH    = 44;
+      const size     = 200;
+      const canvas   = document.createElement('canvas');
+      canvas.width   = size + padding * 2;
+      canvas.height  = size + padding * 2 + textH;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = light;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const drawText = () => {
+        ctx.fillStyle = dark;
+        ctx.font = 'bold 14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(title, canvas.width / 2, size + padding + 30, size + padding);
+        const link = document.createElement('a');
+        link.download = title + '_QR.png';
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      };
+
+      if (qrCanvas) {
+        ctx.drawImage(qrCanvas, padding, padding, size, size);
+        drawText();
+      } else if (qrImg) {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => { ctx.drawImage(img, padding, padding, size, size); drawText(); };
+        img.src = qrImg.src;
+      }
+    }, 150);
+  }
+
+  buildPresets();
+</script>
+</body>
+</html>
